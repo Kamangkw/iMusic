@@ -304,8 +304,17 @@ final class KumoneIOSUITests: XCTestCase {
         add(attachment)
     }
 
+    /// The library's top block must lead somewhere and come back.
+    ///
+    /// This used to drive the LX Sync entry. Commit 9d659b2 ("iOS: hide LX Sync
+    /// and the in-app updater") intentionally removed that row from
+    /// LocalPlaylistsView: this build only uses LX User API sources and is
+    /// sideloaded, so the sync client is unreachable by design while its
+    /// implementation stays in the tree. The navigation contract is still worth
+    /// covering, so drive 已下载 instead, and pin the removal so the row is not
+    /// quietly resurrected as dead UI.
     @MainActor
-    func testLibrarySyncEntryNavigatesFromLibrary() throws {
+    func testLibraryDownloadedEntryNavigatesFromLibrary() throws {
         let app = XCUIApplication()
         app.launchArguments = ["-imusic-ui-testing"]
         app.launch()
@@ -315,25 +324,30 @@ final class KumoneIOSUITests: XCTestCase {
         libraryTab.tap()
         XCTAssertTrue(app.navigationBars["资料库"].waitForExistence(timeout: 10))
 
-        let syncEntry = app.buttons["librarySyncEntry"]
-        XCTAssertTrue(syncEntry.waitForExistence(timeout: 5), "The library should expose its LX sync entry")
-        for _ in 0..<2 where !syncEntry.isHittable {
-            app.swipeUp()
-        }
-        XCTAssertTrue(syncEntry.isHittable, "The LX sync entry should be reachable with at most two swipes")
-        syncEntry.tap()
-
-        XCTAssertTrue(
-            app.navigationBars["LX 多设备同步"].waitForExistence(timeout: 10),
-            "The library sync entry should open the LX multi-device sync settings page"
+        XCTAssertFalse(
+            app.buttons["librarySyncEntry"].exists,
+            "The library must not expose the LX sync entry; 9d659b2 hid it on purpose"
         )
 
-        let backButton = app.navigationBars["LX 多设备同步"].buttons["资料库"]
-        XCTAssertTrue(backButton.waitForExistence(timeout: 5), "The sync page should provide navigation back to the library")
+        let downloadEntry = app.buttons["libraryDownloads"]
+        XCTAssertTrue(downloadEntry.waitForExistence(timeout: 5), "The library should expose its downloaded-songs entry")
+        for _ in 0..<2 where !downloadEntry.isHittable {
+            app.swipeUp()
+        }
+        XCTAssertTrue(downloadEntry.isHittable, "The downloaded-songs entry should be reachable with at most two swipes")
+        downloadEntry.tap()
+
+        XCTAssertTrue(
+            app.navigationBars["已下载"].waitForExistence(timeout: 10),
+            "The downloaded-songs entry should open the offline library"
+        )
+
+        let backButton = app.navigationBars["已下载"].buttons["资料库"]
+        XCTAssertTrue(backButton.waitForExistence(timeout: 5), "The downloads page should provide navigation back to the library")
         backButton.tap()
         XCTAssertTrue(
             app.navigationBars["资料库"].waitForExistence(timeout: 10),
-            "Returning from LX sync settings should leave the user on the library tab"
+            "Returning from downloads should leave the user on the library tab"
         )
     }
 

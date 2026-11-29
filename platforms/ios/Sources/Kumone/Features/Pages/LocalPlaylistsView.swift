@@ -35,6 +35,7 @@ struct LocalPlaylistsView: View {
                 NavigationLink(value: Destination.downloads) {
                     libraryRowLabel("已下载", icon: "arrow.down.circle", detail: downloadCountText)
                 }
+                .accessibilityIdentifier("libraryDownloads")
                 #endif
             }
             .listSectionSeparator(.hidden, edges: .top)
